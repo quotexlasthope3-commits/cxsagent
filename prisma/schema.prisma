@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String       @id @default(cuid())
+  name        String
+  description String       @default("")
+  spec        Json?
+  files       ProjectFile[]
+  messages    ChatMessage[]
+  checkpoints Checkpoint[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ProjectFile {
+  id        String   @id @default(cuid())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  path      String
+  content   String
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, path])
+  @@index([projectId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model Checkpoint {
+  id        String   @id @default(cuid())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  label     String
+  files     Json
+  spec      Json?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model ModelStat {
+  id             String   @id @default(cuid())
+  modelId        String
+  taskClass      String
+  success        Boolean
+  latencyMs      Int
+  fallbackDepth  Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([modelId])
+  @@index([taskClass])
+}
